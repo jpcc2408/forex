@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forex Trading Dashboard</title>
+    
+    <!-- CDN Dependencies -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        .price-up { color: #22c55e; }
+        .price-down { color: #ef4444; }
+        .card { background: white; border-radius: 0.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        .chart-container { height: 400px; background: white; border-radius: 0.5rem; padding: 1rem; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = Recharts;
+
+        function TradingDashboard() {
+            const [realTimeData, setRealTimeData] = useState([]);
+            const [predictionData, setPredictionData] = useState([]);
+            const [currentPrice, setCurrentPrice] = useState(null);
+            const [lastPrice, setLastPrice] = useState(null);
+            const [stats, setStats] = useState({ max: 0, min: 0, avg: 0 });
+
+            // Función para cargar datos en tiempo real
+            useEffect(() => {
+                const fetchRealTimeData = async () => {
+                    try {
+                        const response = await fetch('http://localhost:5000/data');
+                        const data = await response.json();
+                        
+                        setLastPrice(currentPrice);
+                        setCurrentPrice(data.value);
+                        
+                        setRealTimeData(prevData => {
+                            const newData = [...prevData, {
+                                time: data.time,
+                                price: data.value
+                            }];
+                            return newData.slice(-100); // Mantener solo últimos 100 puntos
+                        });
+                    } catch (error) {
+                        console.error('Error fetching real-time data:', error);
+                    }
+                };
+
+                const interval = setInterval(fetchRealTimeData, 1000);
+                return () => clearInterval(interval);
+            }, [currentPrice]);
+
+            // Función para cargar predicciones
+            useEffect(() => {
+                const fetchPredictions = async () => {
+                    try {
+                        const response = await fetch('http://localhost:5001/predictions');
+                        const data = await response.json();
+                        setPredictionData(data.predictions.map((price, index) => ({
+                            time: data.timestamps[index],
+                            price,
+                            confidence: data.confidence ? data.confidence[index] : null
+                        })));
+                    } catch (error) {
+                        console.error('Error fetching predictions:', error);
+                    }
+                };
+
+                const interval = setInterval(fetchPredictions, 5000);
+                return () => clearInterval(interval);
+            }, []);
+
+            // Función para cargar estadísticas
+            useEffect(() => {
+                const fetchStats = async () => {
+                    try {
+                        const response = await fetch('http://localhost:5000/stats');
+                        const data = await response.json();
+                        setStats(data);
+                    } catch (error) {
+                        console.error('Error fetching stats:', error);
+                    }
+                };
+
+                const interval = setInterval(fetchStats, 5000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const getPriceClass = () => {
+                if (!lastPrice || !currentPrice) return '';
+                return currentPrice > lastPrice ? 'price-up' : 'price-down';
+            };
+
+            const CustomTooltip = ({ active, payload }) => {
+                if (active && payload && payload.length) {
+                    return (
+                        <div className="card p-3">
+                            <p className="text-sm text-gray-600">
+                                Time: {payload[0].payload.time}
+                            </p>
+                            <p className="text-lg font-bold">
+                                Price: {payload[0].value?.toFixed(5)}
+                            </p>
+                            {payload[1] && (
+                                <p className="text-sm text-blue-600">
+                                    Confidence: {(payload[1].value * 100)?.toFixed(2)}%
+                                </p>
+                            )}
+                        </div>
+                    );
+                }
+                return null;
+            };
+
+            return (
+                <div className="container mx-auto px-4 py-8">
+                    <h1 className="text-3xl font-bold text-gray-800 mb-8">
+                        Forex Trading Dashboard
+                    </h1>
+
+                    {/* Metrics Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                        <div className="card p-4">
+                            <div className="text-sm text-gray-500 mb-1">Current Price</div>
+                            <div className={`text-2xl font-bold ${getPriceClass()}`}>
+                                {currentPrice?.toFixed(5) || '--'}
+                            </div>
+                        </div>
+                        <div className="card p-4">
+                            <div className="text-sm text-gray-500 mb-1">24h High</div>
+                            <div className="text-2xl font-bold text-green-600">
+                                {stats.max?.toFixed(5) || '--'}
+                            </div>
+                        </div>
+                        <div className="card p-4">
+                            <div className="text-sm text-gray-500 mb-1">24h Low</div>
+                            <div className="text-2xl font-bold text-red-600">
+                                {stats.min?.toFixed(5) || '--'}
+                            </div>
+                        </div>
+                        <div className="card p-4">
+                            <div className="text-sm text-gray-500 mb-1">Average</div>
+                            <div className="text-2xl font-bold text-blue-600">
+                                {stats.avg?.toFixed(5) || '--'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Real-time Chart */}
+                    <div className="chart-container mb-8">
+                        <h2 className="text-xl font-semibold mb-4">Price Chart</h2>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={realTimeData}>
+                                <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                                <XAxis 
+                                    dataKey="time"
+                                    stroke="#6B7280"
+                                />
+                                <YAxis
+                                    stroke="#6B7280"
+                                    domain={['auto', 'auto']}
+                                />
+                                <Tooltip content={<CustomTooltip />} />
+                                <Line 
+                                    type="monotone"
+                                    dataKey="price"
+                                    stroke="#2563EB"
+                                    strokeWidth={2}
+                                    dot={false}
+                                    activeDot={{ r: 8 }}
+                                />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    {/* Prediction Chart */}
+                    {predictionData.length > 0 && (
+                        <div className="chart-container">
+                            <h2 className="text-xl font-semibold mb-4">Predictions</h2>
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={predictionData}>
+                                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                                    <XAxis 
+                                        dataKey="time"
+                                        stroke="#6B7280"
+                                    />
+                                    <YAxis
+                                        stroke="#6B7280"
+                                        domain={['auto', 'auto']}
+                                    />
+                                    <Tooltip content={<CustomTooltip />} />
+                                    <Line 
+                                        type="monotone"
+                                        dataKey="price"
+                                        stroke="#10B981"
+                                        strokeWidth={2}
+                                        dot={false}
+                                        activeDot={{ r: 8 }}
+                                    />
+                                    {predictionData[0]?.confidence && (
+                                        <Line 
+                                            type="monotone"
+                                            dataKey="confidence"
+                                            stroke="#6366F1"
+                                            strokeWidth={1}
+                                            strokeDasharray="5 5"
+                                            dot={false}
+                                        />
+                                    )}
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Renderizar la aplicación
+        ReactDOM.render(<TradingDashboard />, document.getElementById('root'));
+    </script>
+</body>
+</html>

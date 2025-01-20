@@ -1,0 +1,24 @@
+2025-01-13 13:54:32,497 - INFO - Obteniendo datos históricos...
+2025-01-13 13:54:33,091 - INFO - Datos cargados: 14000 registros
+2025-01-13 13:54:33,092 - INFO - Rango de fechas: 2025-01-13 09:42:00-06:00 a 2025-01-13 13:54:00-06:00
+2025-01-13 13:54:33,112 - INFO - Entrenando modelo con 13911 secuencias...
+2025-01-13 13:54:33,112 - ERROR - Error en entrenamiento: TensorFlowTrainer.fit() got an unexpected keyword argument 'use_multiprocessing'
+2025-01-13 13:56:37,082 - INFO - Obteniendo datos históricos...
+2025-01-13 13:56:37,290 - INFO - Datos cargados: 14000 registros
+2025-01-13 13:56:37,291 - INFO - Rango de fechas: 2025-01-13 09:44:00-06:00 a 2025-01-13 13:56:00-06:00
+2025-01-13 13:56:37,314 - INFO - Entrenando modelo con 13911 secuencias...
+2025-01-13 14:03:37,994 - INFO - Entrenamiento completado - Loss: 0.00076, MAE: 0.02887
+2025-01-13 14:03:38,480 - ERROR - Error en predicción cascada: cannot reshape array of size 30 into shape (1,60,1)
+2025-01-13 14:03:38,481 - ERROR - Traceback (most recent call last):
+  File "C:\Users\HP\Desktop\trader\forex_predictor\model\predictor.py", line 205, in predict_cascade
+    current_sequence.reshape(1, self.lookback, 1),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 30 into shape (1,60,1)
+
+2025-01-13 14:07:08,209 - INFO - Obteniendo datos históricos...
+2025-01-13 14:07:08,546 - INFO - Datos cargados: 14000 registros
+2025-01-13 14:07:08,547 - INFO - Rango de fechas: 2025-01-13 09:54:00-06:00 a 2025-01-13 14:07:00-06:00
+2025-01-13 14:07:08,590 - INFO - Entrenando modelo con 13911 secuencias...
+2025-01-13 14:12:21,064 - INFO - Entrenamiento completado - Loss: 0.00102, MAE: 0.03327
+2025-01-13 14:12:21,501 - INFO - Predicción simple exitosa: 30 puntos
+2025-01-13 14:12:21,880 - INFO - Predicción exitosa: 90 puntos generados

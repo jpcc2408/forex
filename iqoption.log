@@ -1,0 +1,24 @@
+2025-01-16 11:55:28,367 - INFO - === Iniciando Monitor EUR/USD OTC ===
+2025-01-16 11:55:28,367 - INFO - 
+Servidor web iniciado en http://localhost:5000
+2025-01-16 11:55:29,289 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.0.34:5000
+2025-01-16 11:55:29,289 - INFO - [33mPress CTRL+C to quit[0m
+2025-01-16 11:55:31,334 - INFO - 
+Iniciando stream de datos...
+2025-01-16 11:55:33,532 - INFO - Monitoreando precios en tiempo real...
+2025-01-16 11:55:33,595 - INFO - Precio guardado: 1.02554 at 11:55:00
+2025-01-16 11:56:01,458 - INFO - 192.168.0.34 - - [16/Jan/2025 11:56:01] "GET /data HTTP/1.1" 200 -
+2025-01-16 11:56:01,619 - INFO - 192.168.0.34 - - [16/Jan/2025 11:56:01] "GET /stats HTTP/1.1" 200 -
+2025-01-16 11:56:01,653 - INFO - Precio guardado: 1.02572 at 11:56:00
+2025-01-16 11:57:01,457 - INFO - 192.168.0.34 - - [16/Jan/2025 11:57:01] "GET /data HTTP/1.1" 200 -
+2025-01-16 11:57:01,501 - INFO - 192.168.0.34 - - [16/Jan/2025 11:57:01] "GET /stats HTTP/1.1" 200 -
+2025-01-16 11:57:01,832 - INFO - Precio guardado: 1.02548 at 11:57:00
+2025-01-16 11:58:01,450 - INFO - 192.168.0.34 - - [16/Jan/2025 11:58:01] "GET /data HTTP/1.1" 200 -
+2025-01-16 11:58:01,622 - INFO - 192.168.0.34 - - [16/Jan/2025 11:58:01] "GET /stats HTTP/1.1" 200 -
+2025-01-16 11:58:01,915 - INFO - Precio guardado: 1.02546 at 11:58:00
+2025-01-16 11:59:01,459 - INFO - 192.168.0.34 - - [16/Jan/2025 11:59:01] "GET /data HTTP/1.1" 200 -
+2025-01-16 11:59:01,508 - INFO - 192.168.0.34 - - [16/Jan/2025 11:59:01] "GET /stats HTTP/1.1" 200 -
+2025-01-16 11:59:02,014 - INFO - Precio guardado: 1.02567 at 11:59:00
