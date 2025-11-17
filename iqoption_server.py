@@ -5,7 +5,7 @@ from flask import Flask, jsonify, send_from_directory
 import threading
 import time
 from datetime import datetime
-from db_config import insert_forex_price, get_latest_price, get_price_history
+from db_config import insert_forex_price, get_latest_price, get_price_history, init_database
 from flask_cors import CORS
 import numpy as np
 import os
@@ -110,7 +110,15 @@ def get_stats():
 if __name__ == "__main__":
     # Configurar logging
     logging.basicConfig(level=logging.INFO)
-    
+
+    # Inicializar la base de datos
+    try:
+        init_database()
+        print("✓ Base de datos inicializada correctamente")
+    except Exception as e:
+        print(f"✗ Error al inicializar la base de datos: {str(e)}")
+        exit(1)
+
     # Crear directorio templates si no existe
     if not os.path.exists('templates'):
         os.makedirs('templates')

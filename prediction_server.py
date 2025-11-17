@@ -19,8 +19,8 @@ root_dir = Path(__file__).parent.parent
 sys.path.append(str(root_dir))
 
 # Importar módulos locales
-from model.predictor import ForexPredictor
-from config.db_config import get_db_connection
+from predictor import ForexPredictor
+from db_config import get_db_connection, init_database
 
 app = Flask(__name__, template_folder='../templates')
 CORS(app)
@@ -184,10 +184,12 @@ def force_retrain():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == "__main__":
-    # Verificar conexión a BD
+    # Verificar conexión a BD e inicializar tabla
     try:
         with get_db_connection() as conn:
             logger.info("[OK] Conexión a base de datos establecida")
+        init_database()
+        logger.info("[OK] Base de datos inicializada correctamente")
     except Exception as e:
         logger.error(f"[ERROR] Error conectando a base de datos: {str(e)}")
         sys.exit(1)
