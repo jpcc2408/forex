@@ -10,26 +10,27 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 from flask import send_from_directory
+import os
 
 # Habilitar eager execution
 tf.config.run_functions_eagerly(True)
 
-# Configurar el path para importaciones
-root_dir = Path(__file__).parent.parent
-sys.path.append(str(root_dir))
-
 # Importar módulos locales
-from model.predictor import ForexPredictor
-from config.db_config import get_db_connection
+sys.path.insert(0, os.path.dirname(__file__))
+from predictor import ForexPredictor
+from db_config import get_db_connection
+from trading_engine import TradingEngine
 
 app = Flask(__name__, template_folder='../templates')
 CORS(app)
 
 # Variables globales
 predictor = None
+trading_engine = None
 model_ready = False
 last_training = None
 training_lock = threading.Lock()
+current_signal = None
 
 def setup_logging():
     """Configura el sistema de logging"""
@@ -47,11 +48,14 @@ logger = setup_logging()
 
 def init_predictor():
     """Inicializa y entrena el predictor"""
-    global predictor, model_ready, last_training
+    global predictor, trading_engine, model_ready, last_training
     try:
         logger.info("Iniciando predictor...")
         predictor = ForexPredictor()
-        
+
+        logger.info("Iniciando trading engine...")
+        trading_engine = TradingEngine()
+
         logger.info("Entrenando modelo inicial...")
         if predictor.train(force_full_training=True):
             last_training = datetime.now()
@@ -138,6 +142,43 @@ def get_predictions():
         logger.error(f"[ERROR] Error en predicciones: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/trading_signal')
+def get_trading_signal():
+    """Endpoint para obtener señal de trading de Claude AI"""
+    global current_signal
+
+    if not model_ready:
+        return jsonify({
+            'error': 'El modelo está en entrenamiento',
+            'status': 'training'
+        }), 503
+
+    try:
+        with training_lock:
+            # Obtener predicciones
+            predictions_df = predictor.predict_cascade()
+            if predictions_df is None:
+                return jsonify({'error': 'Error en predicción'}), 500
+
+            # Preparar datos de predicción para el motor de trading
+            predictions_data = {
+                'predictions': predictions_df['predicted_price'].tolist(),
+                'timestamps': predictions_df['timestamp'].dt.strftime('%H:%M:%S').tolist(),
+                'confidence': predictions_df['confidence'].tolist()
+            }
+
+            # Obtener análisis completo del motor de trading
+            analysis = trading_engine.get_full_analysis(predictions_data)
+
+            # Guardar señal actual
+            current_signal = analysis
+
+            return jsonify(analysis)
+
+    except Exception as e:
+        logger.error(f"[ERROR] Error en señal de trading: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/status')
 def get_status():
     """Endpoint para verificar estado del modelo"""
@@ -148,7 +189,7 @@ def get_status():
             'uptime': 'OK',
             'error': None
         }
-        
+
         # Verificar conexión a BD
         try:
             with get_db_connection() as conn:
@@ -156,15 +197,15 @@ def get_status():
         except Exception as e:
             status['database_connected'] = False
             status['error'] = str(e)
-        
+
         # Añadir métricas si el modelo está listo
         if model_ready:
             metrics = predictor.get_model_metrics()
             if metrics:
                 status['metrics'] = metrics
-        
+
         return jsonify(status)
-        
+
     except Exception as e:
         return jsonify({
             'model_ready': model_ready,
